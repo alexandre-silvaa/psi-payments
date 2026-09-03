@@ -38,19 +38,18 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
     function applyTheme() {
-      const shouldUseDark =
+      const isDark =
         theme === "dark" || (theme === "system" && mediaQuery.matches);
 
-      root.classList.toggle("dark", shouldUseDark);
+      root.classList.toggle("dark", isDark);
     }
 
     applyTheme();
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
 
     if (theme === "system") {
       mediaQuery.addEventListener("change", applyTheme);
     }
-
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
 
     return () => {
       mediaQuery.removeEventListener("change", applyTheme);
