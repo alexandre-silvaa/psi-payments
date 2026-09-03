@@ -3,6 +3,7 @@ import { LoginPage } from "@/features/auth/login/pages/login.page";
 import { SignUpPage } from "@/features/auth/signup/pages/signup.page";
 import { CustomersPage } from "@/features/customers/pages/customers.page";
 import { DashboardPage } from "@/features/dashboard/pages/dashboard.page";
+import { PaymentsPage } from "@/features/payments/pages/payments.page";
 import { DashboardLayout } from "@/shared/layouts/dashboard.layout";
 import { ProtectedRoute } from "./protected-route";
 import { PublicRoute } from "./public-route";
@@ -43,7 +44,7 @@ const router = createBrowserRouter([
           },
           {
             path: "/payments",
-            element: <div className="p-4">Pagamentos (Em breve)</div>,
+            element: <PaymentsPage />,
           },
         ],
       },
