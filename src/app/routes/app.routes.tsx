@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { LoginPage } from "@/features/auth/login/pages/login.page";
 import { SignUpPage } from "@/features/auth/signup/pages/signup.page";
+import { CustomersPage } from "@/features/customers/pages/customers.page";
 import { DashboardPage } from "@/features/dashboard/pages/dashboard.page";
 import { DashboardLayout } from "@/shared/layouts/dashboard.layout";
 import { ProtectedRoute } from "./protected-route";
@@ -38,7 +39,7 @@ const router = createBrowserRouter([
           },
           {
             path: "/customers",
-            element: <div className="p-4">Clientes (Em breve)</div>,
+            element: <CustomersPage />,
           },
           {
             path: "/payments",
