@@ -1,21 +1,25 @@
-import { type QueryKey, useQuery } from "@tanstack/react-query";
+import {
+  type QueryKey,
+  useQuery,
+  type UseQueryOptions,
+} from "@tanstack/react-query";
 
-type AppQueryOptions<TData> = {
+type AppQueryOptions<TData, TError = Error> = {
   queryKey: QueryKey;
   queryFn: () => Promise<TData>;
   enabled?: boolean;
-};
+} & Omit<UseQueryOptions<TData, TError, TData, QueryKey>, "queryKey" | "queryFn">;
 
-export function useAppQuery<TData>({
+export function useAppQuery<TData, TError = Error>({
   queryKey,
   queryFn,
   enabled = true,
-}: AppQueryOptions<TData>) {
+  ...options
+}: AppQueryOptions<TData, TError>) {
   return useQuery({
     queryKey,
     queryFn,
     enabled,
-    staleTime: 60_000,
-    retry: 1,
+    ...options,
   });
 }
