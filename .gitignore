@@ -7,12 +7,13 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependências
 node_modules
 dist
 dist-ssr
 *.local
 
-# Editor directories and files
+# Editor directories & files
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -23,4 +24,26 @@ dist-ssr
 *.sln
 *.sw?
 
+# Variáveis de ambiente
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+*.env.*.local
+
+# Vite / Build cache
+.vite
+.eslintcache
+.turbo
+
+# Testes e cobertura
+coverage
+cypress/videos
+cypress/screenshots
+playwright-report
+test-results
+
+# Outros
 TODO.md
+DATABASE.md
