@@ -8,7 +8,7 @@ Leia este arquivo antes de analisar ou alterar código.
 
 Psi Payments é uma aplicação React para controle de clientes e pagamentos e um estudo de arquitetura frontend organizada. O domínio planejado inclui login, dashboard, clientes, pagamentos pendentes/atrasados/realizados, observações e cobranças mensais, avulsas ou por pacote.
 
-Estado atual: fundação técnica criada; domínio ainda não implementado. Rotas exibem placeholders. `AuthProvider` usa estado local. O arquivo do client Supabase está vazio. Não tratar item planejado como pronto.
+Estado atual: fundação técnica, autenticação com Supabase Auth e layout base implementados. Features de domínio (`customers`, `payments`, `dashboard`) em desenvolvimento com placeholders. Não tratar item planejado como pronto.
 
 Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, Lucide, React Router, TanStack Query, Supabase, React Hook Form, Yup, `@hookform/resolvers`, date-fns e Sonner. Não usar Zod.
 

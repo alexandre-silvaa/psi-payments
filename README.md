@@ -4,37 +4,43 @@ Aplicação web para controle de clientes e pagamentos. Também é um projeto de
 
 ## Estado do projeto
 
-O projeto está em estruturação inicial.
-
 ### Implementado
 
-- Bootstrap React com Vite e TypeScript.
-- Rotas provisórias para dashboard (`/`), clientes (`/customers`) e pagamentos (`/payments`).
-- Composição `AppProvider` → `ThemeProvider` → `QueryProvider` → `AuthProvider`.
-- Tema `light`, `dark` e `system`, persistido em `localStorage`.
-- Configuração básica do TanStack Query.
-- Hooks `useAppQuery` e `usePaginatedQuery` e tipos de paginação server-side.
-- Loading global mínimo.
-- Tailwind CSS v4, tokens CSS e configuração shadcn/ui Base Vega.
-
-### Parcial
-
-- `AuthProvider`: mantém usuário em memória; ainda não usa Supabase Auth nem restaura sessão.
-- Supabase: dependência instalada e arquivo de infraestrutura criado, mas o client está vazio.
-- shadcn/ui: `components.json` aponta para `src/shared`; `button.tsx` e `utils.ts` atuais ainda estão nos caminhos legados `src/components/ui` e `src/lib`.
+- Autenticação com Supabase Auth (login, cadastro com senha forte, logout, sessão persistida, rotas protegidas).
+- Layout com sidebar responsiva, tema `light`/`dark`/`system` e paleta teal.
+- **Pacientes** (`/customers`, `/customers/:id`): listagem paginada com filtros server-side, cadastro/edição com plano de cobrança (transação via RPC `save_customer_with_billing_plan`), inativação e página de detalhes.
+- **Pagamentos** (`/payments`): listagem paginada com filtros (paciente, status, vencimento), cadastro manual, dar baixa, cancelar, reabrir. `OVERDUE` é derivado (pendente + vencido), não armazenado.
+- **Geração de cobranças** a partir dos planos (RPC `generate_month_payments` / `generate_plan_payments`), idempotente por `(billing_plan_id, reference_month, sequence)`.
+- **Dashboard** (`/`) com totais calculados no banco (RPC `get_payment_summary`), pacientes ativos, atrasados e próximos vencimentos.
+- **Assistente com IA por paciente** (código pronto, **desligado**): áudio da sessão → transcrição → rascunho de relatório estruturado → revisão; perguntas sobre o histórico. Ativação descrita em "Assistente com IA".
+- RLS por `owner_id` em todas as tabelas; migrations em `supabase/migrations`.
 
 ### Planejado
 
-- Login com Supabase Auth e proteção de rotas.
-- Dashboard com indicadores.
-- Cadastro, edição, listagem e filtros de clientes.
-- Pagamentos pendentes, atrasados e realizados.
-- Cobranças mensais, avulsas e por pacote.
-- Observações por cliente e, futuramente, por pagamento.
-- Features `auth`, `customers`, `payments` e `dashboard`.
-- Repositories e integração real com Supabase.
-- Erros globais via `QueryCache`, `MutationCache` e Sonner.
-- Row Level Security (RLS) nas tabelas.
+- Política de retenção/exclusão automática dos áudios após transcrição.
+- Escolha definitiva do provedor de transcrição.
+
+## Assistente com IA (Edge Functions)
+
+> **Desligado.** Para ativar: mover `supabase/pending/20261129200000_session_reports_ai.sql` para `supabase/migrations/`, rodar `npx supabase db push`, configurar os secrets abaixo, publicar as funções e mudar `features.aiReports` para `true` em `src/shared/config/config.ts`.
+
+Fluxo: `Componente → Hook → Repository → supabase.functions.invoke → Edge Function → (STT, Claude) → Supabase (RLS)`.
+
+- `supabase/functions/process-session-audio`: baixa o áudio do bucket privado `session-audio`, transcreve e gera o rascunho em `session_reports`.
+- `supabase/functions/ask-patient-history`: responde perguntas com base nos relatórios do paciente (histórico em prompt cache).
+- As funções usam o JWT do usuário (nunca service role): RLS vale também nelas.
+- Nome, e-mail e telefone do paciente não são enviados aos provedores de IA.
+
+Secrets (`npx supabase secrets set NOME=valor`):
+
+| Secret | Uso |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Estruturação do relatório e perguntas (modelo `claude-opus-5-5`). |
+| `TRANSCRIPTION_API_KEY` | Provedor de transcrição (formato OpenAI `/audio/transcriptions`). |
+| `TRANSCRIPTION_API_URL` | Opcional. Padrão OpenAI; Groq: `https://api.groq.com/openai/v1/audio/transcriptions`. |
+| `TRANSCRIPTION_MODEL` | Opcional. Padrão `gpt-4o-transcribe`; Groq: `whisper-large-v3`. |
+
+Deploy das funções: `npx supabase functions deploy process-session-audio ask-patient-history`.
 
 ## Stack
 
