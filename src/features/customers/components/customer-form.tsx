@@ -8,11 +8,15 @@ import {
 import { Textarea } from "@/shared/components/ui/textarea";
 import { BillingPlanType } from "@/shared/types/domain.enums";
 import { useCustomerForm } from "../hooks/use-customer-form";
-import type { CustomerWithBillingPlan } from "../types/customer.types";
+import type { CustomerFormData } from "../schemas/customer-form.schema";
+import type {
+  Customer,
+  CustomerWithBillingPlan,
+} from "../types/customer.types";
 
 interface CustomerFormProps {
   customer?: CustomerWithBillingPlan;
-  onSuccess?: () => void;
+  onSuccess?: (customer: Customer, data: CustomerFormData) => void;
   onCancel?: () => void;
 }
 

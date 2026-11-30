@@ -15,13 +15,14 @@ import {
 } from "../schemas/customer-form.schema";
 import { customerKeys } from "./customer.keys";
 import type {
+  Customer,
   CustomerWithBillingPlan,
   SaveCustomerDTO,
 } from "../types/customer.types";
 
 interface UseCustomerFormProps {
   customer?: CustomerWithBillingPlan;
-  onSuccess?: () => void;
+  onSuccess?: (customer: Customer, data: CustomerFormData) => void;
 }
 
 function isBillingPlanType(value: string): value is BillingPlanType {
@@ -81,11 +82,11 @@ export function useCustomerForm({
 
       return customerRepository.save(payload, customer?.id);
     },
-    onSuccess: () => {
+    onSuccess: (savedCustomer, data) => {
       // Lista, detalhe e opções de seletor dependem do nome/plano do paciente.
       queryClient.invalidateQueries({ queryKey: customerKeys.all });
       toast.success(isEditing ? "Paciente atualizado." : "Paciente cadastrado.");
-      onSuccess?.();
+      onSuccess?.(savedCustomer, data);
     },
   });
 

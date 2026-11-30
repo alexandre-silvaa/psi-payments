@@ -19,15 +19,24 @@ interface GeneratePaymentsDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Presente = gera apenas para este plano (página do paciente). */
   planId?: string;
+  /** Mês inicial no formato YYYY-MM (padrão: mês atual). */
+  defaultMonth?: string;
+  title?: string;
+  cancelLabel?: string;
 }
 
 export function GeneratePaymentsDialog({
   open,
   onOpenChange,
   planId,
+  defaultMonth,
+  title = "Gerar cobranças do mês",
+  cancelLabel = "Cancelar",
 }: GeneratePaymentsDialogProps) {
   // <input type="month"> trabalha com "YYYY-MM".
-  const [month, setMonth] = useState(() => format(new Date(), "yyyy-MM"));
+  const [month, setMonth] = useState(
+    () => defaultMonth ?? format(new Date(), "yyyy-MM"),
+  );
   const generate = useGeneratePayments();
 
   const monthLabel = month
@@ -45,7 +54,7 @@ export function GeneratePaymentsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Gerar cobranças do mês</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             {planId
               ? "Cria as cobranças do plano ativo deste paciente para o mês escolhido."
@@ -70,7 +79,7 @@ export function GeneratePaymentsDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={generate.isPending}>
-            Cancelar
+            {cancelLabel}
           </Button>
           <Button onClick={handleGenerate} loading={generate.isPending} disabled={!month}>
             Gerar cobranças
