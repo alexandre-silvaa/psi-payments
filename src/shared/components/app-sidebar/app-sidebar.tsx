@@ -3,10 +3,15 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
 } from "@/shared/components/ui/sidebar";
 import {
   DropdownMenu,
@@ -14,6 +19,8 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
@@ -21,85 +28,112 @@ import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
 import { useAuth } from "@/app/providers/auth.provider";
 import { useTheme } from "@/app/providers/theme.provider";
 import {
-  LayoutDashboard,
-  Users,
+  ChevronsUpDown,
   CreditCard,
-  LogOut,
-  Sparkles,
-  ChevronUp,
-  Moon,
-  Sun,
+  LayoutDashboard,
   Laptop,
+  LogOut,
+  Moon,
+  Sparkles,
+  Sun,
+  Users,
 } from "lucide-react";
+
+const NAV_ITEMS = [
+  { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Pacientes", url: "/customers", icon: Users },
+  { title: "Pagamentos", url: "/payments", icon: CreditCard },
+];
+
+const THEME_OPTIONS = [
+  { value: "light", label: "Claro", icon: Sun },
+  { value: "dark", label: "Escuro", icon: Moon },
+  { value: "system", label: "Sistema", icon: Laptop },
+] as const;
+
+type ThemeValue = (typeof THEME_OPTIONS)[number]["value"];
+
+function isThemeValue(value: unknown): value is ThemeValue {
+  return THEME_OPTIONS.some((option) => option.value === value);
+}
+
+function isRouteActive(pathname: string, url: string) {
+  return url === "/" ? pathname === "/" : pathname === url || pathname.startsWith(`${url}/`);
+}
 
 export function AppSidebar() {
   const { user, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
+  const { isMobile, setOpenMobile } = useSidebar();
   const location = useLocation();
 
-  const navItems = [
-    {
-      title: "Dashboard",
-      url: "/",
-      icon: LayoutDashboard,
-    },
-    {
-      title: "Clientes",
-      url: "/customers",
-      icon: Users,
-    },
-    {
-      title: "Pagamentos",
-      url: "/payments",
-      icon: CreditCard,
-    },
-  ];
+  const metadataName =
+    typeof user?.user_metadata?.name === "string" ? user.user_metadata.name : "";
+  const displayName = metadataName || user?.email || "Profissional";
+  const initials = (metadataName || user?.email || "PS")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 
-  const userInitials = user?.email
-    ? user.email.substring(0, 2).toUpperCase()
-    : "PS";
+  const closeOnMobile = () => {
+    if (isMobile) setOpenMobile(false);
+  };
 
   return (
     <Sidebar variant="inset" collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border/60 py-3">
-        <div className="flex items-center gap-2.5 px-2">
-          <div className="size-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-            <Sparkles className="size-4" />
-          </div>
-          <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-            <span className="font-semibold text-sm tracking-tight text-sidebar-foreground">
-              Psi Payments
-            </span>
-            <span className="text-[10px] text-muted-foreground">
-              Gestão & Cobranças
-            </span>
-          </div>
-        </div>
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="lg"
+              tooltip="Psi Payments"
+              render={
+                <Link to="/" onClick={closeOnMobile}>
+                  <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <Sparkles className="size-4" />
+                  </div>
+                  <div className="grid flex-1 text-left leading-tight">
+                    <span className="truncate text-sm font-semibold">Psi Payments</span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      Gestão & cobranças
+                    </span>
+                  </div>
+                </Link>
+              }
+            />
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="py-2">
-        <SidebarMenu>
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.url;
-            return (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton
-                  isActive={isActive}
-                  tooltip={item.title}
-                  render={
-                    <Link to={item.url}>
-                      <item.icon className="size-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  }
-                />
-              </SidebarMenuItem>
-            );
-          })}
-        </SidebarMenu>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Menu</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {NAV_ITEMS.map((item) => (
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton
+                    isActive={isRouteActive(location.pathname, item.url)}
+                    tooltip={item.title}
+                    render={
+                      <Link to={item.url} onClick={closeOnMobile}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    }
+                  />
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border/60 p-2">
+      <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
@@ -107,91 +141,63 @@ export function AppSidebar() {
                 render={
                   <SidebarMenuButton
                     size="lg"
-                    className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
+                    className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
                   >
-                    <Avatar className="size-7 rounded-md">
-                      <AvatarFallback className="rounded-md text-xs font-semibold bg-primary/10 text-primary">
-                        {userInitials}
+                    <Avatar className="size-8 rounded-lg">
+                      <AvatarFallback className="rounded-lg bg-primary/10 text-xs font-semibold text-primary">
+                        {initials}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="grid flex-1 text-left text-xs leading-tight group-data-[collapsible=icon]:hidden">
-                      <span className="truncate font-medium text-foreground">
-                        {user?.email ?? "Psicólogo(a)"}
-                      </span>
-                      <span className="truncate text-[10px] text-muted-foreground">
-                        Profissional
-                      </span>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-medium">{displayName}</span>
+                      {metadataName && user?.email && (
+                        <span className="truncate text-xs text-muted-foreground">
+                          {user.email}
+                        </span>
+                      )}
                     </div>
-                    <ChevronUp className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
+                    <ChevronsUpDown className="ml-auto size-4" />
                   </SidebarMenuButton>
                 }
               />
               <DropdownMenuContent
-                className="w-56 rounded-lg"
-                side="top"
+                className="w-(--anchor-width) min-w-56 rounded-lg"
+                side={isMobile ? "top" : "right"}
                 align="end"
                 sideOffset={4}
               >
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel className="p-0 font-normal">
-                    <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                      <Avatar className="size-7 rounded-md">
-                        <AvatarFallback className="rounded-md text-xs font-semibold bg-primary/10 text-primary">
-                          {userInitials}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="grid flex-1 text-left text-xs leading-tight">
-                        <span className="truncate font-medium">
-                          {user?.email}
-                        </span>
-                        <span className="truncate text-[10px] text-muted-foreground">
-                          Conta ativa
-                        </span>
-                      </div>
-                    </div>
-                  </DropdownMenuLabel>
+                  <DropdownMenuLabel className="truncate">{user?.email}</DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() =>
-                    setTheme(
-                      theme === "dark"
-                        ? "light"
-                        : theme === "light"
-                          ? "system"
-                          : "dark"
-                    )
-                  }
-                >
-                  {theme === "dark" ? (
-                    <Moon className="mr-2 size-4" />
-                  ) : theme === "light" ? (
-                    <Sun className="mr-2 size-4" />
-                  ) : (
-                    <Laptop className="mr-2 size-4" />
-                  )}
-                  <span>
-                    Tema:{" "}
-                    {theme === "dark"
-                      ? "Escuro"
-                      : theme === "light"
-                        ? "Claro"
-                        : "Sistema"}
-                  </span>
-                </DropdownMenuItem>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Tema</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={theme}
+                    onValueChange={(value) => {
+                      if (isThemeValue(value)) setTheme(value);
+                    }}
+                  >
+                    {THEME_OPTIONS.map((option) => (
+                      <DropdownMenuRadioItem key={option.value} value={option.value}>
+                        <option.icon />
+                        {option.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => signOut()}
-                >
-                  <LogOut className="mr-2 size-4" />
-                  <span>Sair da conta</span>
+                <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
+                  <LogOut />
+                  Sair da conta
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+
+      <SidebarRail />
     </Sidebar>
   );
 }
