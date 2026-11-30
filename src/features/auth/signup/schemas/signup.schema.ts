@@ -17,7 +17,11 @@ export const signUpSchema = yup
     password: yup
       .string()
       .required("A senha é obrigatória")
-      .min(6, "A senha deve ter no mínimo 6 caracteres")
+      .min(8, "A senha deve ter no mínimo 8 caracteres")
+      .matches(/[a-z]/, "Inclua pelo menos uma letra minúscula")
+      .matches(/[A-Z]/, "Inclua pelo menos uma letra maiúscula")
+      .matches(/\d/, "Inclua pelo menos um número")
+      .matches(/[^A-Za-z0-9]/, "Inclua pelo menos um caractere especial")
       .defined(),
     confirmPassword: yup
       .string()
