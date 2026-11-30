@@ -1,37 +1,44 @@
-export type CustomerBillingType = "monthly" | "package" | "single";
+import type { Tables, TablesUpdate } from "@/shared/@types/database.types";
+import type { AmountMode, BillingPlanType } from "@/shared/types/domain.enums";
 
-export type CustomerStatus = "active" | "inactive";
+export type Customer = Tables<"customers">;
+export type CustomerUpdate = TablesUpdate<"customers">;
 
-export type Customer = {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  billingType: CustomerBillingType;
-  sessionPrice: number;
-  dueDay?: number;
-  status: CustomerStatus;
-  notes?: string;
-  createdAt: string;
-  updatedAt?: string;
+export type CustomerBillingPlan = Pick<
+  Tables<"billing_plans">,
+  | "id"
+  | "type"
+  | "amount"
+  | "amount_mode"
+  | "occurrences_per_month"
+  | "start_date"
+  | "is_active"
+>;
+
+export type CustomerWithBillingPlan = Customer & {
+  /** Plano de cobrança ativo (o mais recente), se houver. */
+  billingPlan: CustomerBillingPlan | null;
+};
+
+export type CustomerOption = Pick<Customer, "id" | "name"> & {
+  billingPlan: CustomerBillingPlan | null;
 };
 
 export type CustomerFilters = {
   search?: string;
-  status?: CustomerStatus | "all";
-  billingType?: CustomerBillingType | "all";
+  isActive?: boolean | "all";
+  billingType?: BillingPlanType | "all";
 };
 
-export type CreateCustomerDTO = {
+export type SaveCustomerDTO = {
   name: string;
-  email: string;
-  phone?: string;
-  billingType: CustomerBillingType;
-  sessionPrice: number;
-  dueDay?: number;
-  notes?: string;
-};
-
-export type UpdateCustomerDTO = Partial<CreateCustomerDTO> & {
-  status?: CustomerStatus;
+  email?: string | null;
+  phone?: string | null;
+  notes?: string | null;
+  billingType: BillingPlanType;
+  amount: number;
+  amountMode: AmountMode;
+  occurrencesPerMonth: number | null;
+  /** YYYY-MM-DD — início do plano / primeiro vencimento. */
+  startDate: string;
 };

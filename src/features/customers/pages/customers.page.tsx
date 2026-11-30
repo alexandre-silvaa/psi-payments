@@ -1,14 +1,22 @@
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+  Edit2,
+  Mail,
+  Phone,
+  Plus,
+  RotateCw,
+  Search,
+  Users,
+} from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
-import { Badge } from "@/shared/components/ui/badge";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/shared/components/ui/native-select";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -17,321 +25,359 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table";
+import { ListPagination } from "@/shared/components/list-pagination/list-pagination";
+import { cn } from "@/shared/lib/utils";
+import type { BillingPlanType } from "@/shared/types/domain.enums";
+import { CustomerAvatar } from "../components/customer-avatar";
+import { CustomerFormDialog } from "../components/customer-form-dialog";
+import { CustomerStatusBadge } from "../components/customer-status-badge";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
-import {
-  Plus,
-  Search,
-  Users,
-  Phone,
-  Mail,
-  Edit2,
-  Calendar,
-} from "lucide-react";
-import { CustomerForm } from "../components/customer-form";
-import type { Customer } from "../types/customer.types";
+  BILLING_TYPE_LABELS,
+  describeBillingPlan,
+} from "../constants/billing-plan.labels";
+import { useCustomers } from "../hooks/use-customers";
+import type {
+  CustomerFilters,
+  CustomerWithBillingPlan,
+} from "../types/customer.types";
 
-const MOCK_CUSTOMERS: Customer[] = [
-  {
-    id: "1",
-    name: "Mariana Silva Costa",
-    email: "mariana.costa@email.com",
-    phone: "(11) 98765-4321",
-    billingType: "monthly",
-    sessionPrice: 600,
-    dueDay: 5,
-    status: "active",
-    notes: "Sessões semanais às terças-feiras 14h.",
-    createdAt: "2026-01-15T10:00:00Z",
-  },
-  {
-    id: "2",
-    name: "Lucas Mendes Oliveira",
-    email: "lucas.mendes@email.com",
-    phone: "(11) 97654-3210",
-    billingType: "package",
-    sessionPrice: 800,
-    dueDay: 10,
-    status: "active",
-    notes: "Pacote de 4 sessões quinzenais.",
-    createdAt: "2026-02-01T14:30:00Z",
-  },
-  {
-    id: "3",
-    name: "Beatriz Rodrigues",
-    email: "beatriz.rodrigues@email.com",
-    phone: "(21) 99887-7665",
-    billingType: "single",
-    sessionPrice: 210,
-    status: "active",
-    notes: "Atendimento avulso sob demanda.",
-    createdAt: "2026-03-10T09:15:00Z",
-  },
-  {
-    id: "4",
-    name: "Carlos Eduardo Souza",
-    email: "carlos.edu@email.com",
-    phone: "(31) 98877-6655",
-    billingType: "monthly",
-    sessionPrice: 600,
-    dueDay: 2,
-    status: "active",
-    createdAt: "2026-02-20T16:00:00Z",
-  },
-  {
-    id: "5",
-    name: "Fernanda Albuquerque",
-    email: "fernanda.alb@email.com",
-    billingType: "single",
-    sessionPrice: 210,
-    status: "inactive",
-    notes: "Pausou o tratamento em Julho.",
-    createdAt: "2025-11-05T11:00:00Z",
-  },
-];
+const SEARCH_DEBOUNCE_MS = 350;
 
-function formatCurrency(val: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(val);
-}
-
-function getBillingBadge(type: Customer["billingType"]) {
-  switch (type) {
-    case "monthly":
-      return (
-        <Badge variant="outline" className="border-blue-500/30 text-blue-600 dark:text-blue-400 bg-blue-500/10">
-          Mensalidade
-        </Badge>
-      );
-    case "package":
-      return (
-        <Badge variant="outline" className="border-purple-500/30 text-purple-600 dark:text-purple-400 bg-purple-500/10">
-          Pacote
-        </Badge>
-      );
-    case "single":
-      return (
-        <Badge variant="outline" className="border-zinc-500/30 text-zinc-600 dark:text-zinc-400 bg-zinc-500/10">
-          Avulso
-        </Badge>
-      );
-  }
+function parseStatusFilter(value: string): CustomerFilters["isActive"] {
+  if (value === "active") return true;
+  if (value === "inactive") return false;
+  return "all";
 }
 
 export function CustomersPage() {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [dialogState, setDialogState] = useState<
+    { open: false } | { open: true; customer: CustomerWithBillingPlan | null }
+  >({ open: false });
 
-  const filteredCustomers = MOCK_CUSTOMERS.filter((c) =>
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const {
+    data: customers,
+    filters,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+    page,
+    pageSize,
+    totalPages,
+    total,
+    hasNextPage,
+    hasPreviousPage,
+    nextPage,
+    previousPage,
+    setPageSize,
+    updateFilters,
+  } = useCustomers();
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(
+      () => updateFilters({ search: value.trim() }),
+      SEARCH_DEBOUNCE_MS,
+    );
+  };
+
+  const statusValue =
+    filters.isActive === true ? "active" : filters.isActive === false ? "inactive" : "all";
+
+  const openEdit = (customer: CustomerWithBillingPlan) =>
+    setDialogState({ open: true, customer });
+
+  const hasActiveFilters =
+    !!filters.search || filters.isActive !== "all" || filters.billingType !== "all";
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Pacientes
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Pacientes</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Gerencie o cadastro de pacientes, valores de sessão e planos de pagamento.
           </p>
         </div>
 
-        <Button onClick={() => setIsCreateOpen(true)} size="sm">
-          <Plus className="size-4 mr-2" />
-          Novo Paciente
+        <Button onClick={() => setDialogState({ open: true, customer: null })}>
+          <Plus className="size-4" />
+          Novo paciente
         </Button>
       </div>
 
-      {/* Main Table Card */}
-      <Card className="border-border/60 bg-card shadow-sm">
-        <CardHeader className="pb-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-base font-semibold">
-                Lista de Pacientes
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Total de {filteredCustomers.length} paciente(s) encontrado(s)
-              </CardDescription>
-            </div>
-
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-2.5 top-2.5 size-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por nome ou e-mail..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8 h-8 text-xs"
-              />
-            </div>
+      <Card className="gap-0 py-0">
+        {/* Filtros */}
+        <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:max-w-xs">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Buscar por nome ou e-mail..."
+              aria-label="Buscar pacientes"
+              value={searchTerm}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              className="h-8 pl-8 text-sm"
+            />
           </div>
-        </CardHeader>
 
-        <CardContent className="px-0 sm:px-6">
-          <div className="rounded-lg border border-border/60 overflow-hidden mx-4 sm:mx-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="text-xs font-semibold">Paciente</TableHead>
-                  <TableHead className="text-xs font-semibold">Contato</TableHead>
-                  <TableHead className="text-xs font-semibold">Modalidade</TableHead>
-                  <TableHead className="text-xs font-semibold">Valor</TableHead>
-                  <TableHead className="text-xs font-semibold">Vencimento</TableHead>
-                  <TableHead className="text-xs font-semibold">Status</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCustomers.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="h-32 text-center text-muted-foreground text-xs"
+          <div className="flex flex-wrap items-center gap-2">
+            <NativeSelect
+              size="sm"
+              aria-label="Filtrar por status"
+              value={statusValue}
+              onChange={(e) => updateFilters({ isActive: parseStatusFilter(e.target.value) })}
+            >
+              <NativeSelectOption value="all">Todos os status</NativeSelectOption>
+              <NativeSelectOption value="active">Ativos</NativeSelectOption>
+              <NativeSelectOption value="inactive">Inativos</NativeSelectOption>
+            </NativeSelect>
+
+            <NativeSelect
+              size="sm"
+              aria-label="Filtrar por modalidade"
+              value={filters.billingType ?? "all"}
+              onChange={(e) =>
+                updateFilters({
+                  billingType: e.target.value as BillingPlanType | "all",
+                })
+              }
+            >
+              <NativeSelectOption value="all">Todas as modalidades</NativeSelectOption>
+              {Object.entries(BILLING_TYPE_LABELS).map(([value, label]) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+
+            {isFetching && !isLoading && (
+              <RotateCw
+                aria-label="Atualizando"
+                className="size-3.5 animate-spin text-muted-foreground"
+              />
+            )}
+          </div>
+        </div>
+
+        <CardContent className={cn("p-0 transition-opacity", isFetching && !isLoading && "opacity-70")}>
+          {isLoading ? (
+            <ListSkeleton />
+          ) : error ? (
+            <EmptyState
+              title="Não foi possível carregar os pacientes."
+              action={
+                <Button variant="outline" size="sm" onClick={() => refetch()}>
+                  <RotateCw className="size-3.5" />
+                  Tentar novamente
+                </Button>
+              }
+            />
+          ) : customers.length === 0 ? (
+            <EmptyState
+              title={
+                hasActiveFilters
+                  ? "Nenhum paciente encontrado com esses filtros."
+                  : "Nenhum paciente cadastrado ainda."
+              }
+              action={
+                !hasActiveFilters && (
+                  <Button size="sm" onClick={() => setDialogState({ open: true, customer: null })}>
+                    <Plus className="size-3.5" />
+                    Cadastrar primeiro paciente
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <>
+              {/* Mobile: lista de cards */}
+              <ul className="divide-y divide-border md:hidden">
+                {customers.map((customer) => (
+                  <li key={customer.id} className="flex items-center gap-3 p-4">
+                    <Link
+                      to={`/customers/${customer.id}`}
+                      className="flex min-w-0 flex-1 items-center gap-3"
                     >
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <Users className="size-6 text-muted-foreground/40" />
-                        <p>Nenhum paciente encontrado para a busca.</p>
+                      <CustomerAvatar name={customer.name} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {customer.name}
+                          </p>
+                          <CustomerStatusBadge isActive={customer.is_active} />
+                        </div>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {customer.billingPlan
+                            ? `${BILLING_TYPE_LABELS[customer.billingPlan.type] ?? customer.billingPlan.type} · ${describeBillingPlan(customer.billingPlan)}`
+                            : customer.email ?? "Sem plano de cobrança"}
+                        </p>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredCustomers.map((customer) => (
-                    <TableRow key={customer.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-2.5">
-                          <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-medium text-xs">
-                            {customer.name
-                              .split(" ")
-                              .slice(0, 2)
-                              .map((n) => n[0])
-                              .join("")}
+                    </Link>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Editar ${customer.name}`}
+                      onClick={() => openEdit(customer)}
+                    >
+                      <Edit2 className="size-4" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Desktop: tabela */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableHead className="pl-4">Paciente</TableHead>
+                      <TableHead>Contato</TableHead>
+                      <TableHead>Plano</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="pr-4 text-right">
+                        <span className="sr-only">Ações</span>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {customers.map((customer) => (
+                      <TableRow
+                        key={customer.id}
+                        className="cursor-pointer"
+                        onClick={() => navigate(`/customers/${customer.id}`)}
+                      >
+                        <TableCell className="pl-4">
+                          <div className="flex items-center gap-2.5">
+                            <CustomerAvatar name={customer.name} className="size-8" />
+                            <div className="min-w-0">
+                              <Link
+                                to={`/customers/${customer.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-sm font-medium text-foreground hover:underline"
+                              >
+                                {customer.name}
+                              </Link>
+                              {customer.notes && (
+                                <p className="max-w-56 truncate text-xs text-muted-foreground">
+                                  {customer.notes}
+                                </p>
+                              )}
+                            </div>
                           </div>
-                          <div>
-                            <p className="text-xs font-medium text-foreground">
-                              {customer.name}
-                            </p>
-                            {customer.notes && (
-                              <p className="text-[11px] text-muted-foreground truncate max-w-[180px]">
-                                {customer.notes}
-                              </p>
+                        </TableCell>
+
+                        <TableCell>
+                          <div className="space-y-0.5 text-xs text-muted-foreground">
+                            {customer.email && (
+                              <div className="flex items-center gap-1.5">
+                                <Mail className="size-3" />
+                                <span className="max-w-48 truncate">{customer.email}</span>
+                              </div>
+                            )}
+                            {customer.phone && (
+                              <div className="flex items-center gap-1.5">
+                                <Phone className="size-3" />
+                                <span>{customer.phone}</span>
+                              </div>
                             )}
                           </div>
-                        </div>
-                      </TableCell>
+                        </TableCell>
 
-                      <TableCell>
-                        <div className="space-y-0.5 text-xs text-muted-foreground">
-                          <div className="flex items-center gap-1.5">
-                            <Mail className="size-3 text-muted-foreground/70" />
-                            <span className="text-[11px]">{customer.email}</span>
-                          </div>
-                          {customer.phone && (
-                            <div className="flex items-center gap-1.5">
-                              <Phone className="size-3 text-muted-foreground/70" />
-                              <span className="text-[11px]">{customer.phone}</span>
+                        <TableCell>
+                          {customer.billingPlan ? (
+                            <div className="text-xs">
+                              <p className="font-medium text-foreground">
+                                {BILLING_TYPE_LABELS[customer.billingPlan.type] ??
+                                  customer.billingPlan.type}
+                              </p>
+                              <p className="text-muted-foreground">
+                                {describeBillingPlan(customer.billingPlan)}
+                              </p>
                             </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
                           )}
-                        </div>
-                      </TableCell>
+                        </TableCell>
 
-                      <TableCell>{getBillingBadge(customer.billingType)}</TableCell>
+                        <TableCell>
+                          <CustomerStatusBadge isActive={customer.is_active} />
+                        </TableCell>
 
-                      <TableCell className="text-xs font-semibold text-foreground">
-                        {formatCurrency(customer.sessionPrice)}
-                      </TableCell>
-
-                      <TableCell className="text-xs text-muted-foreground">
-                        {customer.dueDay ? (
-                          <span className="flex items-center gap-1">
-                            <Calendar className="size-3 text-muted-foreground/70" />
-                            Dia {customer.dueDay}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-
-                      <TableCell>
-                        <Badge
-                          variant={customer.status === "active" ? "outline" : "secondary"}
-                          className={
-                            customer.status === "active"
-                              ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 text-[10px]"
-                              : "text-[10px]"
-                          }
-                        >
-                          {customer.status === "active" ? "Ativo" : "Inativo"}
-                        </Badge>
-                      </TableCell>
-
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7"
-                          onClick={() => setSelectedCustomer(customer)}
-                        >
-                          <Edit2 className="size-3.5" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                        <TableCell className="pr-4 text-right">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Editar ${customer.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEdit(customer);
+                            }}
+                          >
+                            <Edit2 className="size-3.5" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
+          )}
         </CardContent>
+
+        {!isLoading && !error && total > 0 && (
+          <ListPagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            pageSize={pageSize}
+            hasNextPage={hasNextPage}
+            hasPreviousPage={hasPreviousPage}
+            onNext={nextPage}
+            onPrevious={previousPage}
+            onPageSizeChange={setPageSize}
+            disabled={isFetching}
+            itemLabel={["paciente", "pacientes"]}
+          />
+        )}
       </Card>
 
-      {/* Modal de Criação */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Novo Paciente</DialogTitle>
-            <DialogDescription className="text-xs">
-              Preencha os dados do paciente e as condições de pagamento.
-            </DialogDescription>
-          </DialogHeader>
-          <CustomerForm
-            onSuccess={() => setIsCreateOpen(false)}
-            onCancel={() => setIsCreateOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
+      <CustomerFormDialog
+        open={dialogState.open}
+        customer={dialogState.open ? dialogState.customer : null}
+        onOpenChange={(open) => !open && setDialogState({ open: false })}
+      />
+    </div>
+  );
+}
 
-      {/* Modal de Edição */}
-      <Dialog
-        open={!!selectedCustomer}
-        onOpenChange={(open) => !open && setSelectedCustomer(null)}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Editar Paciente</DialogTitle>
-            <DialogDescription className="text-xs">
-              Atualize as informações cadastrais e financeiras.
-            </DialogDescription>
-          </DialogHeader>
-          {selectedCustomer && (
-            <CustomerForm
-              customer={selectedCustomer}
-              onSuccess={() => setSelectedCustomer(null)}
-              onCancel={() => setSelectedCustomer(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+function ListSkeleton() {
+  return (
+    <div className="divide-y divide-border" aria-label="Carregando pacientes">
+      {Array.from({ length: 5 }).map((_, index) => (
+        <div key={index} className="flex items-center gap-3 p-4">
+          <Skeleton className="size-9 rounded-full" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-3.5 w-40" />
+            <Skeleton className="h-3 w-56" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EmptyState({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 px-4 py-14 text-center">
+      <Users className="size-7 text-muted-foreground/50" />
+      <p className="text-sm text-muted-foreground">{title}</p>
+      {action}
     </div>
   );
 }

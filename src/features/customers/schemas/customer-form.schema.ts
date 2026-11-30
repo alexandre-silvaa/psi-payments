@@ -1,4 +1,5 @@
 import * as yup from "yup";
+import { AmountMode, BillingPlanType } from "@/shared/types/domain.enums";
 
 export const customerFormSchema = yup
   .object({
@@ -14,22 +15,35 @@ export const customerFormSchema = yup
       .email("Informe um e-mail válido"),
     phone: yup.string().trim().optional().default(""),
     billingType: yup
-      .string()
-      .oneOf(["monthly", "package", "single"] as const, "Tipo de cobrança inválido")
+      .mixed<BillingPlanType>()
+      .oneOf(Object.values(BillingPlanType), "Tipo de cobrança inválido")
       .required("Selecione a modalidade de cobrança"),
-    sessionPrice: yup
+    amount: yup
       .number()
       .typeError("Informe um valor numérico válido")
       .min(0, "O valor não pode ser negativo")
-      .required("Informe o valor da sessão/mensalidade"),
-    dueDay: yup
+      .required("Informe o valor"),
+    amountMode: yup
+      .mixed<AmountMode>()
+      .oneOf(Object.values(AmountMode), "Modo de valor inválido")
+      .required(),
+    occurrencesPerMonth: yup
       .number()
-      .typeError("Informe um dia válido")
-      .min(1, "Dia deve ser entre 1 e 31")
-      .max(31, "Dia deve ser entre 1 e 31")
-      .optional()
+      .transform((value) => (Number.isNaN(value) ? null : value))
       .nullable()
-      .transform((val) => (isNaN(val) ? null : val)),
+      .typeError("Informe uma quantidade válida")
+      .integer("Informe um número inteiro")
+      .min(1, "Mínimo de 1 sessão")
+      .max(31, "Máximo de 31 sessões")
+      .when("billingType", {
+        is: (type: BillingPlanType) => type !== BillingPlanType.SINGLE,
+        then: (schema) => schema.required("Informe a quantidade de sessões"),
+        otherwise: (schema) => schema.optional(),
+      }),
+    startDate: yup
+      .string()
+      .required("Informe a data de início")
+      .matches(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
     notes: yup.string().trim().optional().default(""),
   })
   .required();
