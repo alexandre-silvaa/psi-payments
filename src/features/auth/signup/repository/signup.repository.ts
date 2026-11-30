@@ -14,7 +14,8 @@ export const signupRepository = {
     });
 
     if (error) {
-      throw new Error(error.message);
+      // Mantém o AuthError (com `code`) para o MutationCache traduzir a mensagem.
+      throw error;
     }
 
     return data;
