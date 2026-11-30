@@ -1,11 +1,11 @@
 import * as yup from "yup";
+import { PaymentMethod } from "@/shared/types/domain.enums";
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const paymentFormSchema = yup
   .object({
-    customerId: yup
-      .string()
-      .trim()
-      .required("Selecione o paciente"),
+    customerId: yup.string().trim().required("Selecione o paciente"),
     amount: yup
       .number()
       .typeError("Informe um valor válido")
@@ -13,23 +13,29 @@ export const paymentFormSchema = yup
       .required("Informe o valor da cobrança"),
     dueDate: yup
       .string()
-      .trim()
-      .required("Informe a data de vencimento"),
-    billingType: yup
-      .string()
-      .oneOf(["monthly", "package", "single"] as const, "Tipo de cobrança inválido")
-      .required("Selecione o tipo de cobrança"),
-    referenceMonth: yup.string().trim().optional().default(""),
+      .required("Informe a data de vencimento")
+      .matches(ISO_DATE, "Data inválida"),
     method: yup
-      .string()
-      .oneOf(
-        ["pix", "credit_card", "debit_card", "bank_transfer", "cash", ""] as const,
-        "Forma de pagamento inválida"
-      )
-      .optional()
-      .default("pix"),
+      .mixed<PaymentMethod | "">()
+      .oneOf([...Object.values(PaymentMethod), ""], "Forma de pagamento inválida")
+      .default(""),
     notes: yup.string().trim().optional().default(""),
   })
   .required();
 
 export type PaymentFormData = yup.InferType<typeof paymentFormSchema>;
+
+export const markAsPaidSchema = yup
+  .object({
+    paidOn: yup
+      .string()
+      .required("Informe a data do pagamento")
+      .matches(ISO_DATE, "Data inválida"),
+    method: yup
+      .mixed<PaymentMethod>()
+      .oneOf(Object.values(PaymentMethod), "Selecione a forma de pagamento")
+      .required("Selecione a forma de pagamento"),
+  })
+  .required();
+
+export type MarkAsPaidFormData = yup.InferType<typeof markAsPaidSchema>;

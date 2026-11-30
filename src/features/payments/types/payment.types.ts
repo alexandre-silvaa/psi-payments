@@ -1,49 +1,50 @@
-export type PaymentStatus = "paid" | "pending" | "overdue";
+import type { Tables } from "@/shared/@types/database.types";
+import type { PaymentMethod } from "@/shared/types/domain.enums";
 
-export type PaymentMethod = "pix" | "credit_card" | "debit_card" | "bank_transfer" | "cash";
+export type PaymentRow = Tables<"payments">;
 
-export type PaymentBillingType = "monthly" | "package" | "single";
+/**
+ * Status exibido na interface. OVERDUE não existe no banco:
+ * é derivado de PENDING + vencimento anterior a hoje.
+ */
+export type PaymentDisplayStatus = "PENDING" | "OVERDUE" | "PAID" | "CANCELED";
 
-export type Payment = {
-  id: string;
-  customerId: string;
-  customerName: string;
-  amount: number;
-  dueDate: string; // YYYY-MM-DD
-  paidAt?: string | null;
-  status: PaymentStatus;
-  method?: PaymentMethod | null;
-  billingType: PaymentBillingType;
-  referenceMonth?: string; // MM/YYYY
-  notes?: string;
-  createdAt: string;
-  updatedAt?: string;
+export type Payment = PaymentRow & {
+  customer: { id: string; name: string } | null;
+  displayStatus: PaymentDisplayStatus;
 };
 
 export type PaymentFilters = {
   search?: string;
-  status?: PaymentStatus | "all";
-  billingType?: PaymentBillingType | "all";
-  month?: string; // YYYY-MM ou all
+  customerId?: string;
+  status?: PaymentDisplayStatus | "all";
+  /** YYYY-MM-DD, inclusivo. */
+  dueFrom?: string;
+  /** YYYY-MM-DD, inclusivo. */
+  dueTo?: string;
 };
 
-export type CreatePaymentDTO = {
+export type SavePaymentDTO = {
   customerId: string;
+  billingPlanId: string | null;
   amount: number;
+  /** YYYY-MM-DD */
   dueDate: string;
-  billingType: PaymentBillingType;
-  referenceMonth?: string;
-  method?: PaymentMethod;
-  notes?: string;
+  method: PaymentMethod | null;
+  notes: string | null;
 };
 
 export type MarkAsPaidDTO = {
-  paymentId: string;
-  paidAt: string;
+  /** YYYY-MM-DD */
+  paidOn: string;
   method: PaymentMethod;
 };
 
-export type UpdatePaymentDTO = Partial<CreatePaymentDTO> & {
-  status?: PaymentStatus;
-  paidAt?: string | null;
+export type PaymentSummary = {
+  receivedTotal: number;
+  receivedCount: number;
+  pendingTotal: number;
+  pendingCount: number;
+  overdueTotal: number;
+  overdueCount: number;
 };
