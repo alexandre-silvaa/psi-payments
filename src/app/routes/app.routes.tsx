@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { LoginPage } from "@/features/auth/login/pages/login.page";
 import { SignUpPage } from "@/features/auth/signup/pages/signup.page";
 import { CustomersPage } from "@/features/customers/pages/customers.page";
+import { CustomerDetailsPage } from "@/features/customers/pages/customer-details.page";
 import { DashboardPage } from "@/features/dashboard/pages/dashboard.page";
 import { PaymentsPage } from "@/features/payments/pages/payments.page";
 import { DashboardLayout } from "@/shared/layouts/dashboard.layout";
@@ -41,6 +42,10 @@ const router = createBrowserRouter([
           {
             path: "/customers",
             element: <CustomersPage />,
+          },
+          {
+            path: "/customers/:id",
+            element: <CustomerDetailsPage />,
           },
           {
             path: "/payments",
