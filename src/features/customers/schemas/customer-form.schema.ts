@@ -11,7 +11,9 @@ export const customerFormSchema = yup
     email: yup
       .string()
       .trim()
-      .required("O e-mail é obrigatório")
+      .optional()
+      .default("")
+      // Vazio é aceito; preenchido precisa ser um e-mail válido.
       .email("Informe um e-mail válido"),
     phone: yup.string().trim().optional().default(""),
     billingType: yup

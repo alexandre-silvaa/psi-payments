@@ -69,7 +69,7 @@ export function useCustomerForm({
       const isSingle = data.billingType === BillingPlanType.SINGLE;
       const payload: SaveCustomerDTO = {
         name: data.name,
-        email: data.email,
+        email: data.email || null,
         phone: data.phone || null,
         notes: data.notes || null,
         billingType: data.billingType,
