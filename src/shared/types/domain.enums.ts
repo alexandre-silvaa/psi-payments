@@ -1,5 +1,5 @@
+/** Mensalidade (MONTHLY) foi descontinuada: planos antigos viram pacote. */
 export const BillingPlanType = {
-  MONTHLY: "MONTHLY",
   PACKAGE: "PACKAGE",
   SINGLE: "SINGLE",
 } as const;

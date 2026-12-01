@@ -1,5 +1,5 @@
 import * as yup from "yup";
-import { AmountMode, BillingPlanType } from "@/shared/types/domain.enums";
+import { BillingPlanType } from "@/shared/types/domain.enums";
 
 export const customerFormSchema = yup
   .object({
@@ -25,10 +25,6 @@ export const customerFormSchema = yup
       .typeError("Informe um valor numérico válido")
       .min(0, "O valor não pode ser negativo")
       .required("Informe o valor"),
-    amountMode: yup
-      .mixed<AmountMode>()
-      .oneOf(Object.values(AmountMode), "Modo de valor inválido")
-      .required(),
     occurrencesPerMonth: yup
       .number()
       .transform((value) => (Number.isNaN(value) ? null : value))

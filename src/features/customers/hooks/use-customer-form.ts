@@ -29,8 +29,19 @@ function isBillingPlanType(value: string): value is BillingPlanType {
   return (Object.values(BillingPlanType) as string[]).includes(value);
 }
 
-function isAmountMode(value: string): value is AmountMode {
-  return (Object.values(AmountMode) as string[]).includes(value);
+/**
+ * O formulário trabalha com o valor total do pacote. Planos antigos com valor
+ * por sessão (e não avulsos) são convertidos para o total ao editar.
+ */
+function toFormAmount(plan: CustomerWithBillingPlan["billingPlan"]) {
+  if (!plan) return 0;
+  if (
+    plan.type !== BillingPlanType.SINGLE &&
+    plan.amount_mode === AmountMode.PER_OCCURRENCE
+  ) {
+    return plan.amount * (plan.occurrences_per_month ?? 1);
+  }
+  return plan.amount;
 }
 
 function toFormValues(customer?: CustomerWithBillingPlan): CustomerFormData {
@@ -42,10 +53,8 @@ function toFormValues(customer?: CustomerWithBillingPlan): CustomerFormData {
     phone: customer?.phone ?? "",
     notes: customer?.notes ?? "",
     billingType:
-      plan && isBillingPlanType(plan.type) ? plan.type : BillingPlanType.MONTHLY,
-    amount: plan?.amount ?? 0,
-    amountMode:
-      plan && isAmountMode(plan.amount_mode) ? plan.amount_mode : AmountMode.TOTAL,
+      plan && isBillingPlanType(plan.type) ? plan.type : BillingPlanType.PACKAGE,
+    amount: toFormAmount(plan ?? null),
     occurrencesPerMonth: plan ? plan.occurrences_per_month : 4,
     startDate: plan?.start_date ?? format(new Date(), "yyyy-MM-dd"),
   };
@@ -74,8 +83,8 @@ export function useCustomerForm({
         notes: data.notes || null,
         billingType: data.billingType,
         amount: data.amount,
-        // Avulsa: o valor é sempre por sessão e não há quantidade mensal.
-        amountMode: isSingle ? AmountMode.PER_OCCURRENCE : data.amountMode,
+        // Pacote: valor total do mês. Avulsa: valor por sessão, sem quantidade mensal.
+        amountMode: isSingle ? AmountMode.PER_OCCURRENCE : AmountMode.TOTAL,
         occurrencesPerMonth: isSingle ? null : (data.occurrencesPerMonth ?? null),
         startDate: data.startDate,
       };

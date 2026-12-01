@@ -28,11 +28,18 @@ function isPaymentMethod(value: string | null): value is PaymentMethod {
 
 /**
  * Valor sugerido por cobrança a partir do plano (DATABASE.md §5):
- * TOTAL é dividido pelas sessões do mês; PER_OCCURRENCE já é o valor unitário.
+ * pacote é cobrado inteiro (1 cobrança no mês); avulsa já é o valor da sessão.
+ * Planos MONTHLY ainda não migrados dividem o total pelas sessões.
  */
 export function suggestAmountFromPlan(option: CustomerOption | undefined) {
   const plan = option?.billingPlan;
   if (!plan) return null;
+
+  if (plan.type === "PACKAGE") {
+    return plan.amount_mode === "PER_OCCURRENCE"
+      ? plan.amount * (plan.occurrences_per_month ?? 1)
+      : plan.amount;
+  }
 
   if (plan.amount_mode === "TOTAL" && plan.occurrences_per_month) {
     return Math.round((plan.amount / plan.occurrences_per_month) * 100) / 100;

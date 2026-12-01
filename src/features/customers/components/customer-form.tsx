@@ -99,7 +99,6 @@ export function CustomerForm({
               disabled={isPending}
               {...register("billingType")}
             >
-              <NativeSelectOption value="MONTHLY">Mensalidade</NativeSelectOption>
               <NativeSelectOption value="PACKAGE">Pacote</NativeSelectOption>
               <NativeSelectOption value="SINGLE">Sessão avulsa</NativeSelectOption>
             </NativeSelect>
@@ -119,9 +118,11 @@ export function CustomerForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="amount">Valor (R$) *</Label>
+            <Label htmlFor="amount">
+              {isSingle ? "Valor da sessão (R$) *" : "Valor do pacote (R$) *"}
+            </Label>
             <Input
               id="amount"
               type="number"
@@ -137,40 +138,21 @@ export function CustomerForm({
           </div>
 
           {!isSingle && (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="amountMode">O valor é</Label>
-                <NativeSelect
-                  id="amountMode"
-                  className="w-full"
-                  disabled={isPending}
-                  {...register("amountMode")}
-                >
-                  <NativeSelectOption value="TOTAL">
-                    {billingType === BillingPlanType.PACKAGE
-                      ? "Total do pacote"
-                      : "Total do mês"}
-                  </NativeSelectOption>
-                  <NativeSelectOption value="PER_OCCURRENCE">Por sessão</NativeSelectOption>
-                </NativeSelect>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="occurrencesPerMonth">Sessões / mês *</Label>
-                <Input
-                  id="occurrencesPerMonth"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={31}
-                  placeholder="4"
-                  disabled={isPending}
-                  aria-invalid={!!errors.occurrencesPerMonth}
-                  {...register("occurrencesPerMonth", { valueAsNumber: true })}
-                />
-                <FieldError message={errors.occurrencesPerMonth?.message} />
-              </div>
-            </>
+            <div className="space-y-1.5">
+              <Label htmlFor="occurrencesPerMonth">Sessões / mês *</Label>
+              <Input
+                id="occurrencesPerMonth"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={31}
+                placeholder="4"
+                disabled={isPending}
+                aria-invalid={!!errors.occurrencesPerMonth}
+                {...register("occurrencesPerMonth", { valueAsNumber: true })}
+              />
+              <FieldError message={errors.occurrencesPerMonth?.message} />
+            </div>
           )}
         </div>
       </fieldset>

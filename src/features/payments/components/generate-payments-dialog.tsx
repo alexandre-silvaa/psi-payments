@@ -58,7 +58,7 @@ export function GeneratePaymentsDialog({
           <DialogDescription>
             {planId
               ? "Cria as cobranças do plano ativo deste paciente para o mês escolhido."
-              : "Cria as cobranças de todos os planos ativos (mensalidades e pacotes) para o mês escolhido."}{" "}
+              : "Cria as cobranças de todos os planos ativos (pacotes) para o mês escolhido."}{" "}
             Cobranças já geradas, inclusive canceladas, não são duplicadas. Sessões avulsas continuam manuais.
           </DialogDescription>
         </DialogHeader>
